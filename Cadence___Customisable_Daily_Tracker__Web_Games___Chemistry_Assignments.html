@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadence — Daily Tracker, Web Games &amp; Chemistry Assignments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --border-hairline: rgba(226, 232, 240, 0.9);
+      --text-primary: #0f172a;
+      --ring-track: #e2e8f0;
+      --accent-primary: #4f46e5;
+      --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    }
+
+    html.dark {
+      --bg-canvas: #020617;
+      --bg-surface: #0f172a;
+      --border-hairline: rgba(30, 41, 59, 0.95);
+      --text-primary: #f8fafc;
+      --ring-track: #1e293b;
+      --accent-primary: #6366f1;
+      --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    html { scroll-behavior: smooth; }
+    body { background-color: var(--bg-canvas); color: var(--text-primary); }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border-color: var(--border-hairline);
+      box-shadow: var(--card-shadow);
+    }
+
+    .progress-ring-track { stroke: var(--ring-track); }
+    .progress-ring-circle {
+      stroke: var(--accent-primary);
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    @keyframes sectionHighlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); border-color: rgba(245, 158, 11, 0.9); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.9); }
+      100% { box-shadow: var(--card-shadow); border-color: var(--border-hairline); }
+    }
+    .section-highlight-pulse { animation: sectionHighlightPulse 1.3s ease-out; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+  <!-- ==================== STICKY TOP HEADER & 4-TAB NAVIGATION ==================== -->
+  <header id="app-header" class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-2.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/25">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Cadence</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block mt-0.5">Daily Tracker, Web Games &amp; Chemistry Lab</p>
+          </div>
+        </div>
+
+        <!-- Date Navigation Bar -->
+        <div class="flex items-center gap-1.5 sm:gap-2 order-3 md:order-2 w-full md:w-auto justify-between md:justify-center bg-slate-100/85 dark:bg-slate-800/75 px-2 py-1.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
+          <button type="button" data-action="prev-day" title="Previous Day" aria-label="Previous Day" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+          </button>
+
+          <div class="flex items-center gap-2 px-1">
+            <label for="date-picker" class="sr-only">Select Date</label>
+            <input type="date" id="date-picker" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer" />
+            <span id="friendly-date-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Today</span>
+          </div>
+
+          <button type="button" data-action="next-day" title="Next Day" aria-label="Next Day" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+          </button>
+
+          <button id="btn-jump-today" type="button" data-action="jump-today" class="ml-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600 transition-all shadow-sm">
+            Today
+          </button>
+        </div>
+
+        <!-- Utility Controls: Presets Dropdown, Data Portability Dropdown, Theme Toggle -->
+        <div class="flex items-center gap-1.5 sm:gap-2 order-2 md:order-3 relative">
+          <!-- Presets Dropdown -->
+          <div class="relative" id="presets-dropdown-wrap">
+            <button type="button" data-action="toggle-presets-menu" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+              <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" /></svg>
+              <span class="hidden sm:inline">Presets</span>
+              <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+            </button>
+            <div id="presets-menu" class="hidden absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-3 space-y-2.5 z-40">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Habit Preset Packs</p>
+              <div id="presets-menu-items" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- Data Portability Dropdown -->
+          <div class="relative" id="data-dropdown-wrap">
+            <button type="button" data-action="toggle-data-menu" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+              <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375" /></svg>
+              <span class="hidden sm:inline">Data</span>
+              <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+            </button>
+            <div id="data-menu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-2.5 space-y-1.5 z-40">
+              <button type="button" data-action="export-json" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-left">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Export JSON Backup
+              </button>
+              <button type="button" data-action="export-csv" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-left">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Export CSV Spreadsheet
+              </button>
+              <label class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span> Import JSON Backup
+                <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+              </label>
+              <div class="border-t border-slate-200 dark:border-slate-800 my-1"></div>
+              <button type="button" data-action="reset-data" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-left">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span> Reset All Data
+              </button>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button type="button" data-action="toggle-theme" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Toggle Light / Dark Mode" aria-label="Toggle Light or Dark Mode">
+            <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" /></svg>
+            <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sticky 4-Tab Navigation Bar -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pt-1 border-t border-slate-200/60 dark:border-slate-800/80" aria-label="Primary Navigation">
+        <button id="nav-tab-dashboard" type="button" data-action="switch-tab" data-tab="dashboard" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <span>Habits &amp; Priorities</span>
+        </button>
+
+        <button id="nav-tab-assignments" type="button" data-action="switch-tab" data-tab="assignments" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300 border border-teal-300/70 dark:border-teal-500/30">Ch</span>
+          <span>Chemistry Assignments</span>
+          <span id="nav-chem-badge" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300">4</span>
+        </button>
+
+        <button id="nav-tab-games" type="button" data-action="switch-tab" data-tab="games" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-amber-50/90 hover:bg-amber-100/90 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30">
+          <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.39 48.39 0 01-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 01-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 00-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 01-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 00.657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 01-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 005.427-.63 48.05 48.05 0 00.582-4.717.532.532 0 00-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.96.401v0a.656.656 0 00.658-.663 48.422 48.422 0 00-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 01-.61-.58v0z" /></svg>
+          <span id="nav-games-label">Daily Games (0/4) ↓</span>
+        </button>
+
+        <button id="nav-tab-insights" type="button" data-action="switch-tab" data-tab="insights" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+          <span>7-Day Insights</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- UNIFIED DAILY PROGRESS BANNER -->
+    <section class="surface-card rounded-2xl border p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="relative w-16 h-16 flex-shrink-0">
+            <svg class="w-16 h-16" viewBox="0 0 64 64">
+              <circle class="progress-ring-track" stroke-width="6" fill="transparent" r="26" cx="32" cy="32" />
+              <circle id="daily-progress-ring" class="progress-ring-circle" stroke-width="6" stroke-dasharray="163.36" stroke-dashoffset="163.36" stroke-linecap="round" fill="transparent" r="26" cx="32" cy="32" />
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span id="daily-progress-pct" class="text-sm font-extrabold">0%</span>
+            </div>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="banner-date-title" class="text-base sm:text-lg font-bold truncate">Sunday, Nov 29, 2026</h2>
+              <span id="completion-status-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">In Progress</span>
+            </div>
+
+            <!-- Interactive Summary Pills -->
+            <div class="flex items-center gap-2 flex-wrap mt-1.5">
+              <button type="button" id="pill-habits-summary" data-action="switch-tab" data-tab="dashboard" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/25 transition-colors">
+                Habits: 0/4
+              </button>
+              <button type="button" id="pill-games-summary" data-action="switch-tab" data-tab="games" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/25 transition-colors">
+                Games: 0/4 ↓
+              </button>
+              <button type="button" id="pill-priorities-summary" data-action="switch-tab" data-tab="dashboard" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/25 transition-colors">
+                Priorities: 0/3
+              </button>
+              <button type="button" id="pill-chem-summary" data-action="switch-tab" data-tab="assignments" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:hover:bg-teal-500/25 dark:text-teal-300 border border-teal-200/70 dark:border-teal-500/25 transition-colors">
+                Chem Assignments: 4 active
+              </button>
+            </div>
+
+            <div class="w-full sm:w-80 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2.5">
+              <div id="daily-progress-bar" class="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="flex items-center gap-2 flex-wrap self-start lg:self-center">
+          <button type="button" data-action="open-habit-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all">
+            <span>+ Add Habit</span>
+          </button>
+          <button type="button" data-action="open-assignment-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition-all">
+            <span>+ Chem Assignment</span>
+          </button>
+          <button type="button" data-action="open-game-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 transition-all">
+            <span>+ Add Game</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: HABITS, PRIORITIES & DAILY GAMES ==================== -->
+    <div id="view-dashboard" class="space-y-8">
+      <!-- Top Section: Habits (8 cols) & Priorities/Notes Sidebar (4 cols) -->
+      <section id="habits-priorities-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold tracking-tight">Daily Habits &amp; Metrics</h3>
+            <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full"></div>
+          </div>
+          <div id="trackers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <div id="trackers-empty-state" class="hidden surface-card rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <p class="text-sm font-semibold">No habits in this category</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Create a custom metric or load a Preset Pack from the top bar.</p>
+            <button type="button" data-action="open-habit-modal" class="mt-3 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">+ Add Custom Habit</button>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Top 3 Priorities & Notes -->
+        <aside class="lg:col-span-4 space-y-5">
+          <section class="surface-card rounded-2xl border p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <h3 class="text-sm font-bold tracking-tight">Top 3 Daily Priorities</h3>
+              </div>
+              <span id="tasks-counter-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 / 3</span>
+            </div>
+            <ul id="daily-tasks-list" class="space-y-2 mb-3"></ul>
+            <form id="add-task-form" class="flex items-center gap-2">
+              <input type="text" id="new-task-input" maxlength="100" placeholder="Add a key priority..." class="flex-1 min-w-0 px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+              <button type="submit" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-indigo-600 text-white hover:opacity-90 flex-shrink-0">Add</button>
+            </form>
+            <p id="tasks-limit-msg" class="hidden text-xs text-slate-400 mt-2 text-center">Maximum 3 daily priorities reached.</p>
+          </section>
+
+          <section class="surface-card rounded-2xl border p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                <h3 class="text-sm font-bold tracking-tight">Daily Notes &amp; Lab Scratchpad</h3>
+              </div>
+              <span id="notes-save-status" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 opacity-0 transition-opacity duration-300">Saved</span>
+            </div>
+            <textarea id="daily-notes-textarea" rows="5" placeholder="Jot down daily wins, lab observations, or reflections..." class="w-full p-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 resize-y leading-relaxed"></textarea>
+            <div class="flex items-center justify-between mt-2 text-[11px] text-slate-400">
+              <span>Auto-saved per date</span>
+              <span id="notes-char-count">0 chars</span>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <!-- Visual Divider -->
+      <div class="relative py-1">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200/90 dark:border-slate-800"></div></div>
+        <div class="relative flex justify-center">
+          <span class="px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-slate-800">Daily Web Games Hub</span>
+        </div>
+      </div>
+
+      <!-- Bottom Section: Daily Web Games Hub -->
+      <section id="daily-games-section" class="surface-card rounded-2xl border p-4 sm:p-5 transition-all">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.39 48.39 0 01-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 01-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 00-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 01-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 00.657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 01-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 005.427-.63 48.05 48.05 0 00.582-4.717.532.532 0 00-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.96.401v0a.656.656 0 00.658-.663 48.422 48.422 0 00-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 01-.61-.58v0z" /></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold tracking-tight">Daily Web Games</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Play daily browser challenges, log scores &amp; build streaks</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" data-action="scroll-top" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors">Back to Top ↑</button>
+            <button type="button" data-action="restore-default-games" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors">Restore Default 4</button>
+            <button type="button" data-action="open-game-modal" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 transition-colors">+ Add Game</button>
+          </div>
+        </div>
+
+        <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        <div id="games-empty-state" class="hidden py-8 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
+          <p class="text-sm font-medium text-slate-600 dark:text-slate-300">No daily web games configured.</p>
+          <button type="button" data-action="restore-default-games" class="mt-3 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Restore Default 4 Games</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 2: CHEMISTRY ASSIGNMENTS TAB ==================== -->
+    <div id="view-assignments" class="hidden space-y-6">
+      <!-- Chemistry Molecular Hero Header -->
+      <section class="relative overflow-hidden surface-card rounded-2xl border p-5 sm:p-6">
+        <!-- Decorative Hexagonal Benzene & Molecular Bond SVG -->
+        <svg class="pointer-events-none absolute -right-6 -top-6 w-56 h-56 text-teal-500/10 dark:text-teal-400/10" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="3">
+          <polygon points="100,25 165,62 165,138 100,175 35,138 35,62" />
+          <circle cx="100" cy="100" r="42" stroke-dasharray="10 8" />
+          <line x1="100" y1="25" x2="100" y2="5" />
+          <line x1="165" y1="62" x2="185" y2="50" />
+          <line x1="165" y1="138" x2="185" y2="150" />
+          <line x1="35" y1="138" x2="15" y2="150" />
+          <circle cx="100" cy="5" r="4" fill="currentColor" />
+          <circle cx="185" cy="50" r="4" fill="currentColor" />
+          <circle cx="185" cy="150" r="4" fill="currentColor" />
+          <circle cx="15" cy="150" r="4" fill="currentColor" />
+        </svg>
+
+        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <!-- Periodic Table Tile Badge -->
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white p-1.5 flex flex-col justify-between shadow-md shadow-teal-500/20 flex-shrink-0">
+              <div class="flex justify-between text-[9px] font-mono leading-none opacity-90"><span>6</span><span>12.01</span></div>
+              <div class="text-center font-mono font-extrabold text-lg leading-none">Ch</div>
+              <div class="text-center text-[8px] font-semibold uppercase tracking-wider opacity-90">Lab</div>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Chemistry Coursework &amp; Lab Tracker</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Track synthesis write-ups, spectroscopy assignments, kinetics reports &amp; reaction progress</p>
+            </div>
+          </div>
+
+          <button type="button" data-action="open-assignment-modal" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm shadow-teal-500/25 transition-all self-start sm:self-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+            <span>New Assignment</span>
+          </button>
+        </div>
+
+        <!-- 5 Chemistry KPI Cards -->
+        <div id="chem-kpi-strip" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-5 pt-5 border-t border-slate-200/70 dark:border-slate-800"></div>
+      </section>
+
+      <!-- Branch Filter Tiles, Status Pills, Search & Sort Bar -->
+      <section class="surface-card rounded-2xl border p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Periodic-Element Branch Filter Pills -->
+          <div id="chem-branch-filters" class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full"></div>
+
+          <!-- Search & Sort -->
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-56">
+              <input type="text" id="chem-search-input" placeholder="Search title, spectra, type..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+            </div>
+            <select id="chem-sort-select" aria-label="Sort assignments" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="dueDate">Sort: Due Date</option>
+              <option value="priority">Sort: Priority</option>
+              <option value="branch">Sort: Branch</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div id="chem-status-filters" class="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-slate-100 dark:border-slate-800/80"></div>
+      </section>
+
+      <!-- Chemistry Assignments Grid -->
+      <div id="assignments-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      <div id="assignments-empty-state" class="hidden surface-card rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+        <p class="text-sm font-semibold">No chemistry assignments match this filter</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Clear filters or create a new lab report / problem sheet.</p>
+        <button type="button" data-action="open-assignment-modal" class="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-teal-600 text-white hover:bg-teal-700">+ New Chemistry Assignment</button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: 7-DAY CONSISTENCY & INSIGHTS ==================== -->
+    <div id="view-insights" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="surface-card rounded-2xl border p-4">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">7-Day Completion %</p>
+          <p id="stat-7d-rate" class="text-2xl font-extrabold mt-1">0%</p>
+          <p class="text-xs text-slate-400 mt-1">Games + Habits combined</p>
+        </div>
+        <div class="surface-card rounded-2xl border p-4">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Best Active Streak</p>
+          <p id="stat-top-streak" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">0 days</p>
+          <p id="stat-top-streak-name" class="text-xs text-slate-400 mt-1 truncate">—</p>
+        </div>
+        <div class="surface-card rounded-2xl border p-4">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Games Played (7d)</p>
+          <p id="stat-7d-games" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0 / 0</p>
+          <p class="text-xs text-slate-400 mt-1">Completed game sessions</p>
+        </div>
+        <div class="surface-card rounded-2xl border p-4">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Most Consistent Item</p>
+          <p id="stat-most-consistent" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 truncate">—</p>
+          <p id="stat-most-consistent-sub" class="text-xs text-slate-400 mt-1 truncate">Highest 7-day rate</p>
+        </div>
+      </div>
+
+      <section class="surface-card rounded-2xl border p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h3 class="text-base font-bold">7-Day Consistency Matrix</h3>
+            <p id="insights-range-label" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Click any day header or cell to jump to that date</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 inline-block"></span>None</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-indigo-200 dark:bg-indigo-900/60 inline-block"></span>Partial</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-indigo-600 inline-block"></span>Complete</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead><tr id="matrix-header-row" class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400"></tr></thead>
+            <tbody id="matrix-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
+            <tfoot><tr id="matrix-footer-row" class="border-t-2 border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs font-bold"></tr></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL 1: ADD / EDIT HABIT ==================== -->
+  <div id="modal-habit" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modal-habit-title" class="text-base font-bold">Add Habit Tracker</h3>
+        <button type="button" data-action="close-modal" data-modal="modal-habit" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="habit-form" class="p-6 space-y-4">
+        <input type="hidden" id="habit-id" />
+        <div>
+          <label for="habit-name" class="block text-xs font-semibold mb-1.5">Habit / Metric Name *</label>
+          <input type="text" id="habit-name" required maxlength="45" placeholder="e.g., Hydration, Deep Study..." class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="habit-category" class="block text-xs font-semibold mb-1.5">Category</label>
+            <select id="habit-category" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Study / Work">Study / Work</option>
+              <option value="Health">Health</option>
+              <option value="Nutrition">Nutrition</option>
+              <option value="Lifestyle">Lifestyle</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Color Accent</label>
+            <div id="habit-color-swatches" class="flex items-center gap-2 flex-wrap pt-1"></div>
+            <input type="hidden" id="habit-color" value="indigo" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Metric Type</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer"><input type="radio" name="metricType" value="check" class="peer sr-only" checked /><div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/60 dark:peer-checked:bg-indigo-500/10 text-xs font-bold">Check (Boolean)</div></label>
+            <label class="cursor-pointer"><input type="radio" name="metricType" value="counter" class="peer sr-only" /><div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/60 dark:peer-checked:bg-indigo-500/10 text-xs font-bold">Counter (− / +)</div></label>
+            <label class="cursor-pointer"><input type="radio" name="metricType" value="numeric" class="peer sr-only" /><div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/60 dark:peer-checked:bg-indigo-500/10 text-xs font-bold">Numeric Target</div></label>
+            <label class="cursor-pointer"><input type="radio" name="metricType" value="scale" class="peer sr-only" /><div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/60 dark:peer-checked:bg-indigo-500/10 text-xs font-bold">Scale (1–5)</div></label>
+          </div>
+        </div>
+        <div id="metric-config-fields" class="grid grid-cols-3 gap-3">
+          <div id="field-target-wrap"><label id="label-habit-target" for="habit-target" class="block text-xs font-semibold mb-1">Daily Target</label><input type="number" id="habit-target" min="1" step="any" value="8" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+          <div id="field-step-wrap"><label for="habit-step" class="block text-xs font-semibold mb-1">Step Size</label><input type="number" id="habit-step" min="0.1" step="any" value="1" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+          <div id="field-unit-wrap"><label for="habit-unit" class="block text-xs font-semibold mb-1">Unit</label><input type="text" id="habit-unit" maxlength="15" placeholder="min, g..." class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" data-action="close-modal" data-modal="modal-habit" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ADD / EDIT DAILY GAME ==================== -->
+  <div id="modal-game" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modal-game-title" class="text-base font-bold">Add Daily Web Game</h3>
+        <button type="button" data-action="close-modal" data-modal="modal-game" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="game-form" class="p-6 space-y-4">
+        <input type="hidden" id="game-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label for="game-name" class="block text-xs font-semibold mb-1.5">Game Name *</label><input type="text" id="game-name" required maxlength="35" placeholder="e.g., Eraly" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+          <div><label for="game-url" class="block text-xs font-semibold mb-1.5">Game URL *</label><input type="url" id="game-url" required placeholder="https://..." class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        </div>
+        <div><label for="game-subtitle" class="block text-xs font-semibold mb-1.5">Subtitle</label><input type="text" id="game-subtitle" maxlength="65" placeholder="e.g., Daily time-travel history · 7 moments" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label for="game-unit" class="block text-xs font-semibold mb-1.5">Score Unit</label><input type="text" id="game-unit" maxlength="12" placeholder="pts, m, yds, games" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+          <div><label for="game-benchmark" class="block text-xs font-semibold mb-1.5">Benchmark Cap (Optional)</label><input type="number" id="game-benchmark" min="0" step="any" placeholder="Blank if uncapped" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="game-icon" class="block text-xs font-semibold mb-1.5">Icon</label>
+            <select id="game-icon" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="history">Hourglass / History</option>
+              <option value="dive">Sonar / Deep Dive</option>
+              <option value="football">Pitch / Target</option>
+              <option value="globe">Globe / Geography</option>
+              <option value="puzzle">Puzzle / Trivia</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Color Accent</label>
+            <div id="game-color-swatches" class="flex items-center gap-2 flex-wrap pt-1"></div>
+            <input type="hidden" id="game-color" value="indigo" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" data-action="close-modal" data-modal="modal-game" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Save Game</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ADD / EDIT CHEMISTRY ASSIGNMENT ==================== -->
+  <div id="modal-assignment" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="px-1.5 py-0.5 rounded font-mono text-xs font-bold bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300">Ch</span>
+          <h3 id="modal-assignment-title" class="text-base font-bold">New Chemistry Assignment</h3>
+        </div>
+        <button type="button" data-action="close-modal" data-modal="modal-assignment" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form id="assignment-form" class="p-6 space-y-4">
+        <input type="hidden" id="chem-id" />
+        <div>
+          <label for="chem-title" class="block text-xs font-semibold mb-1.5">Assignment / Lab Title *</label>
+          <input type="text" id="chem-title" required maxlength="90" placeholder="e.g., Acid-Promoted Iodination Kinetics Report" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="chem-branch" class="block text-xs font-semibold mb-1.5">Chemistry Branch</label>
+            <select id="chem-branch" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Organic">Organic [Org]</option>
+              <option value="Physical">Physical [Phys]</option>
+              <option value="Inorganic">Inorganic [Inorg]</option>
+              <option value="Analytical">Analytical [Analyt]</option>
+              <option value="Computational">Computational [Comp]</option>
+            </select>
+          </div>
+          <div>
+            <label for="chem-type" class="block text-xs font-semibold mb-1.5">Assignment Type</label>
+            <select id="chem-type" class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Lab Report">Lab Report</option>
+              <option value="Problem Sheet">Problem Sheet</option>
+              <option value="Synthesis & Spectra">Synthesis &amp; Spectra</option>
+              <option value="Computational Script">Computational Script</option>
+              <option value="Literature Review">Literature Review</option>
+              <option value="Exam Prep">Exam Prep</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="chem-due" class="block text-xs font-semibold mb-1.5">Due Date *</label>
+            <input type="date" id="chem-due" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label for="chem-weight" class="block text-xs font-semibold mb-1.5">Weighting (%)</label>
+            <input type="number" id="chem-weight" min="0" max="100" step="1" value="15" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label for="chem-priority" class="block text-xs font-semibold mb-1.5">Priority</label>
+            <select id="chem-priority" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label for="chem-status" class="block text-xs font-semibold mb-1.5">Status</label>
+            <select id="chem-status" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Write-Up">Write-Up</option>
+              <option value="Submitted">Submitted</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Lab / Write-Up Checklist Editor -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold">Lab / Write-Up Checklist Steps</label>
+            <button type="button" data-action="add-modal-checklist-item" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline">+ Add Step</button>
+          </div>
+          <div id="chem-modal-checklist" class="space-y-2"></div>
+        </div>
+
+        <div>
+          <label for="chem-notes" class="block text-xs font-semibold mb-1.5">Reagents, Spectra &amp; Lab Notes</label>
+          <textarea id="chem-notes" rows="2" placeholder="e.g., Solvent peaks, NMR shifts, RSC referencing notes..." class="w-full p-3 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" data-action="close-modal" data-modal="modal-assignment" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white">Save Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CONFIRMATION DIALOG ==================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-bold">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">Are you sure?</p>
+      <div class="flex justify-end gap-2.5 mt-5">
+        <button type="button" data-action="close-modal" data-modal="modal-confirm" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+        <button type="button" id="confirm-proceed-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MODULAR JAVASCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'cadence_tracker_v3';
+    const LEGACY_KEY = 'cadence_tracker_v2';
+
+    const COLOR_PALETTE = {
+      indigo: { dot: 'bg-indigo-500', iconBg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', badge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', bar: 'bg-indigo-600 dark:bg-indigo-500', btn: 'bg-indigo-600 hover:bg-indigo-700 text-white', softBtn: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', borderTop: 'border-t-indigo-500', playedBtn: 'bg-indigo-600 text-white border-indigo-600', cellFull: 'bg-indigo-600 text-white', cellPartial: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/25 dark:text-indigo-200' },
+      emerald: { dot: 'bg-emerald-500', iconBg: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', bar: 'bg-emerald-600 dark:bg-emerald-500', btn: 'bg-emerald-600 hover:bg-emerald-700 text-white', softBtn: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', borderTop: 'border-t-emerald-500', playedBtn: 'bg-emerald-600 text-white border-emerald-600', cellFull: 'bg-emerald-600 text-white', cellPartial: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200' },
+      sky: { dot: 'bg-sky-500', iconBg: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', badge: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', bar: 'bg-sky-500', btn: 'bg-sky-600 hover:bg-sky-700 text-white', softBtn: 'bg-sky-50 hover:bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', borderTop: 'border-t-sky-500', playedBtn: 'bg-sky-600 text-white border-sky-600', cellFull: 'bg-sky-500 text-white', cellPartial: 'bg-sky-100 text-sky-800 dark:bg-sky-500/25 dark:text-sky-200' },
+      amber: { dot: 'bg-amber-500', iconBg: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', badge: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', bar: 'bg-amber-500', btn: 'bg-amber-600 hover:bg-amber-700 text-white', softBtn: 'bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', borderTop: 'border-t-amber-500', playedBtn: 'bg-amber-600 text-white border-amber-600', cellFull: 'bg-amber-500 text-white', cellPartial: 'bg-amber-100 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200' },
+      rose: { dot: 'bg-rose-500', iconBg: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', badge: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', bar: 'bg-rose-500', btn: 'bg-rose-600 hover:bg-rose-700 text-white', softBtn: 'bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', borderTop: 'border-t-rose-500', playedBtn: 'bg-rose-600 text-white border-rose-600', cellFull: 'bg-rose-500 text-white', cellPartial: 'bg-rose-100 text-rose-800 dark:bg-rose-500/25 dark:text-rose-200' },
+      violet: { dot: 'bg-violet-500', iconBg: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', badge: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', bar: 'bg-violet-600 dark:bg-violet-500', btn: 'bg-violet-600 hover:bg-violet-700 text-white', softBtn: 'bg-violet-50 hover:bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', borderTop: 'border-t-violet-500', playedBtn: 'bg-violet-600 text-white border-violet-600', cellFull: 'bg-violet-600 text-white', cellPartial: 'bg-violet-100 text-violet-800 dark:bg-violet-500/25 dark:text-violet-200' },
+      teal: { dot: 'bg-teal-500', iconBg: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', badge: 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', bar: 'bg-teal-600 dark:bg-teal-500', btn: 'bg-teal-600 hover:bg-teal-700 text-white', softBtn: 'bg-teal-50 hover:bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300', borderTop: 'border-t-teal-500', playedBtn: 'bg-teal-600 text-white border-teal-600', cellFull: 'bg-teal-600 text-white', cellPartial: 'bg-teal-100 text-teal-800 dark:bg-teal-500/25 dark:text-teal-200' },
+    };
+
+    const CHEM_BRANCHES = {
+      Organic: { symbol: 'Org', num: '06', mass: 'C·H', tile: 'from-emerald-500 to-teal-600', badge: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30', borderTop: 'border-t-emerald-500' },
+      Physical: { symbol: 'Phys', num: '01', mass: 'ΔG·k', tile: 'from-amber-500 to-orange-600', badge: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border-amber-200/80 dark:border-amber-500/30', borderTop: 'border-t-amber-500' },
+      Inorganic: { symbol: 'Inorg', num: '26', mass: 'd-orb', tile: 'from-indigo-500 to-violet-600', badge: 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-500/30', borderTop: 'border-t-indigo-500' },
+      Analytical: { symbol: 'Analyt', num: '53', mass: 'NMR·LC', tile: 'from-sky-500 to-cyan-600', badge: 'bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300 border-sky-200/80 dark:border-sky-500/30', borderTop: 'border-t-sky-500' },
+      Computational: { symbol: 'Comp', num: '14', mass: 'Hψ=Eψ', tile: 'from-rose-500 to-pink-600', badge: 'bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300 border-rose-200/80 dark:border-rose-500/30', borderTop: 'border-t-rose-500' },
+    };
+
+    const GAME_ICONS = {
+      history: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+      dive: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 13v8m0 0l-3-3m3 3l3-3" /></svg>`,
+      football: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 7l3 2.2-1.1 3.6h-3.8L9 9.2 12 7z" /></svg>`,
+      globe: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3" /></svg>`,
+      puzzle: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.39 48.39 0 01-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 01-.658.663" /></svg>`,
+    };
+
+    const DEFAULT_DAILY_GAMES = [
+      { id: 'game_eraly', name: 'Eraly', url: 'https://eraly.io', subtitle: 'Daily time-travel history · 7 moments', unit: 'pts', benchmark: 700, color: 'amber', icon: 'history' },
+      { id: 'game_krillion', name: 'Krillion', url: 'https://krillion.io', subtitle: 'The daily dive · obscure answers', unit: 'm', benchmark: null, color: 'sky', icon: 'dive' },
+      { id: 'game_longshots', name: 'Longshots', url: 'https://longshots.app', subtitle: 'Daily long-range football quiz', unit: 'yds', benchmark: 700, color: 'emerald', icon: 'football' },
+      { id: 'game_geographido', name: 'Geographido', url: 'https://geographido.com', subtitle: 'Daily geography mini-games', unit: 'games', benchmark: 13, color: 'indigo', icon: 'globe' },
+    ];
+
+    const PRESET_PACKS = [
+      {
+        id: 'academic', title: 'Academic & Deep Focus',
+        trackers: [
+          { name: 'Deep Study Session', category: 'Study / Work', color: 'indigo', type: 'numeric', target: 180, step: 30, unit: 'min' },
+          { name: 'Pomodoro Cycles', category: 'Study / Work', color: 'violet', type: 'counter', target: 6, step: 1, unit: 'sessions' },
+          { name: 'Zero Social Distraction', category: 'Lifestyle', color: 'emerald', type: 'check', target: 1, step: 1, unit: '' },
+          { name: 'Focus Quality', category: 'Study / Work', color: 'amber', type: 'scale', target: 4, step: 1, unit: '' },
+        ],
+      },
+      {
+        id: 'fitness', title: 'Fitness & Macros',
+        trackers: [
+          { name: 'Daily Workout', category: 'Health', color: 'rose', type: 'check', target: 1, step: 1, unit: '' },
+          { name: 'Protein Intake', category: 'Nutrition', color: 'amber', type: 'numeric', target: 140, step: 15, unit: 'g' },
+          { name: 'Water Intake', category: 'Health', color: 'sky', type: 'counter', target: 8, step: 1, unit: 'glasses' },
+          { name: 'Daily Steps', category: 'Health', color: 'emerald', type: 'numeric', target: 10000, step: 1000, unit: 'steps' },
+        ],
+      },
+      {
+        id: 'minimalist', title: 'Minimalist Habits',
+        trackers: [
+          { name: 'Morning Sunlight & Walk', category: 'Health', color: 'amber', type: 'check', target: 1, step: 1, unit: '' },
+          { name: 'Read Non-Fiction', category: 'Lifestyle', color: 'teal', type: 'numeric', target: 20, step: 10, unit: 'pages' },
+          { name: 'Mood & Calm Rating', category: 'Lifestyle', color: 'indigo', type: 'scale', target: 4, step: 1, unit: '' },
+        ],
+      },
+    ];
+
+    /* ==================== STATE & LOCALSTORAGE PERSISTENCE ==================== */
+    let appState = { version: 3, theme: 'light', games: [], trackers: [], assignments: [], logs: {} };
+    let selectedDate = getLocalDateKey(new Date());
+    let currentTab = 'dashboard';
+    let habitCategoryFilter = 'All';
+    let chemBranchFilter = 'All';
+    let chemStatusFilter = 'All';
+    let chemSearchQuery = '';
+    let chemSortBy = 'dueDate';
+    let modalChecklistDraft = [];
+    let notesSaveTimer = null;
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function getLocalDateKey(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseLocalDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDaysToKey(key, delta) {
+      const dt = parseLocalDateKey(key);
+      dt.setDate(dt.getDate() + delta);
+      return getLocalDateKey(dt);
+    }
+
+    function formatDisplayDate(key) {
+      return parseLocalDateKey(key).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function createStarterTrackers() {
+      return [
+        { id: uid('trk'), name: 'Morning Deep Work', category: 'Study / Work', color: 'indigo', type: 'check', target: 1, step: 1, unit: '' },
+        { id: uid('trk'), name: 'Glasses of Water', category: 'Health', color: 'sky', type: 'counter', target: 8, step: 1, unit: 'glasses' },
+        { id: uid('trk'), name: 'Focused Study / Reading', category: 'Study / Work', color: 'emerald', type: 'numeric', target: 90, step: 15, unit: 'min' },
+        { id: uid('trk'), name: 'Energy & Focus Rating', category: 'Lifestyle', color: 'amber', type: 'scale', target: 4, step: 1, unit: '' },
+      ];
+    }
+
+    function createStarterAssignments() {
+      const base = getLocalDateKey(new Date());
+      return [
+        {
+          id: uid('chem'),
+          title: 'Acid-Promoted Iodination Kinetics Report',
+          branch: 'Physical',
+          type: 'Lab Report',
+          dueDate: addDaysToKey(base, 3),
+          weight: 20,
+          priority: 'High',
+          status: 'In Progress',
+          checklist: [
+            { text: 'Linear regression & rate constants', done: true },
+            { text: 'Error propagation', done: false },
+            { text: 'RSC bibliography formatting', done: false },
+          ],
+          notes: 'Check pseudo-first-order excess [acetone] assumption and propagate UV-Vis absorbance uncertainty.',
+        },
+        {
+          id: uid('chem'),
+          title: 'Schotten-Baumann Amide Synthesis & 1H NMR / FT-IR Assignment',
+          branch: 'Organic',
+          type: 'Synthesis & Spectra',
+          dueDate: addDaysToKey(base, 6),
+          weight: 25,
+          priority: 'High',
+          status: 'Write-Up',
+          checklist: [
+            { text: 'Yield & melting point analysis', done: true },
+            { text: '1H NMR peak assignment', done: true },
+            { text: 'IR functional group table', done: false },
+          ],
+          notes: 'CDCl3 residual peak at 7.26 ppm; assign broad amide N-H stretch ~3310 cm⁻¹ and C=O amide I band.',
+        },
+        {
+          id: uid('chem'),
+          title: 'Hückel Molecular Orbital Python Modeling Sheet',
+          branch: 'Computational',
+          type: 'Problem Sheet',
+          dueDate: addDaysToKey(base, 11),
+          weight: 15,
+          priority: 'Medium',
+          status: 'In Progress',
+          checklist: [
+            { text: 'Secular determinant matrix script', done: true },
+            { text: 'Delocalisation energy plot', done: false },
+            { text: 'Write-up commentary', done: false },
+          ],
+          notes: 'Compare π-electron delocalisation energies across butadiene, benzene, and naphthalene in units of β.',
+        },
+        {
+          id: uid('chem'),
+          title: 'SDS Surfactant Micellization & HPLC Analysis',
+          branch: 'Analytical',
+          type: 'Lab Report',
+          dueDate: addDaysToKey(base, 16),
+          weight: 20,
+          priority: 'Low',
+          status: 'Not Started',
+          checklist: [
+            { text: 'CMC inflection point graph', done: false },
+            { text: 'Calibration curve R²', done: false },
+            { text: 'Discussion & conclusion', done: false },
+          ],
+          notes: 'Determine critical micelle concentration from conductivity break point at 298 K.',
+        },
+      ];
+    }
+
+    function loadState() {
+      try {
+        const rawV3 = localStorage.getItem(STORAGE_KEY);
+        if (rawV3) {
+          const p = JSON.parse(rawV3);
+          appState = {
+            version: 3,
+            theme: p.theme === 'dark' ? 'dark' : 'light',
+            games: Array.isArray(p.games) ? p.games : DEFAULT_DAILY_GAMES.map((g) => ({ ...g })),
+            trackers: Array.isArray(p.trackers) ? p.trackers : createStarterTrackers(),
+            assignments: Array.isArray(p.assignments) ? p.assignments : createStarterAssignments(),
+            logs: p.logs && typeof p.logs === 'object' ? p.logs : {},
+          };
+        } else {
+          // Seamless migration from cadence_tracker_v2 if present
+          const rawV2 = localStorage.getItem(LEGACY_KEY);
+          if (rawV2) {
+            const v2 = JSON.parse(rawV2);
+            appState = {
+              version: 3,
+              theme: v2.theme === 'dark' ? 'dark' : 'light',
+              games: Array.isArray(v2.games) ? v2.games : DEFAULT_DAILY_GAMES.map((g) => ({ ...g })),
+              trackers: Array.isArray(v2.trackers) ? v2.trackers : createStarterTrackers(),
+              assignments: createStarterAssignments(),
+              logs: v2.logs && typeof v2.logs === 'object' ? v2.logs : {},
+            };
+          } else {
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const starterTrk = createStarterTrackers();
+            const todayKey = getLocalDateKey(new Date());
+            appState = {
+              version: 3,
+              theme: prefersDark ? 'dark' : 'light',
+              games: DEFAULT_DAILY_GAMES.map((g) => ({ ...g })),
+              trackers: starterTrk,
+              assignments: createStarterAssignments(),
+              logs: {
+                [todayKey]: {
+                  games: {},
+                  values: { [starterTrk[0].id]: 1, [starterTrk[1].id]: 4 },
+                  tasks: [
+                    { id: uid('tsk'), text: 'Play daily web games & log scores', done: false },
+                    { id: uid('tsk'), text: 'Finish kinetics error propagation', done: true },
+                  ],
+                  notes: '',
+                },
+              },
+            };
+          }
+          saveState();
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        appState = { version: 3, theme: 'light', games: DEFAULT_DAILY_GAMES.map((g) => ({ ...g })), trackers: createStarterTrackers(), assignments: createStarterAssignments(), logs: {} };
+      }
+      document.documentElement.classList.toggle('dark', appState.theme === 'dark');
+      document.documentElement.classList.toggle('light', appState.theme !== 'dark');
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Warning: Could not save to localStorage.', 'error');
+      }
+    }
+
+    function ensureDayLog(dateKey) {
+      if (!appState.logs[dateKey]) appState.logs[dateKey] = { games: {}, values: {}, tasks: [], notes: '' };
+      const log = appState.logs[dateKey];
+      if (!log.games) log.games = {};
+      if (!log.values) log.values = {};
+      if (!Array.isArray(log.tasks)) log.tasks = [];
+      if (typeof log.notes !== 'string') log.notes = '';
+      return log;
+    }
+
+    /* ==================== EVALUATORS (HABITS, GAMES, CHEMISTRY) ==================== */
+    function getTrackerValue(id, dateKey) {
+      return Number(appState.logs[dateKey]?.values?.[id]) || 0;
+    }
+
+    function isTrackerCompleted(t, dateKey) {
+      const val = getTrackerValue(t.id, dateKey);
+      return t.type === 'check' ? val >= 1 : val >= (Number(t.target) || 1);
+    }
+
+    function getTrackerRatio(t, dateKey) {
+      const val = getTrackerValue(t.id, dateKey);
+      if (t.type === 'check') return val >= 1 ? 1 : 0;
+      return Math.min(1, Math.max(0, val / Math.max(1, Number(t.target) || 1)));
+    }
+
+    function calcStreak(checkFn, anchorKey) {
+      let streak = 0;
+      let cursor = checkFn(anchorKey) ? anchorKey : addDaysToKey(anchorKey, -1);
+      for (let i = 0; i < 365 && checkFn(cursor); i++) {
+        streak++;
+        cursor = addDaysToKey(cursor, -1);
+      }
+      return streak;
+    }
+
+    function getGameEntry(gameId, dateKey) {
+      const raw = appState.logs[dateKey]?.games?.[gameId];
+      if (!raw) return { played: false, score: null };
+      return { played: Boolean(raw.played), score: raw.score !== null && raw.score !== undefined && raw.score !== '' ? Number(raw.score) : null };
+    }
+
+    function getGamePB(gameId) {
+      let best = null;
+      Object.values(appState.logs).forEach((log) => {
+        const s = log?.games?.[gameId]?.score;
+        if (s !== null && s !== undefined && s !== '' && Number.isFinite(Number(s))) {
+          if (best === null || Number(s) > best) best = Number(s);
+        }
+      });
+      return best;
+    }
+
+    function getAssignmentProgress(a) {
+      const list = Array.isArray(a.checklist) ? a.checklist : [];
+      if (list.length === 0) return a.status === 'Submitted' ? 100 : 0;
+      const done = list.filter((i) => i.done).length;
+      return Math.round((done / list.length) * 100);
+    }
+
+    function getDaysUntilDue(dueDateKey) {
+      const todayMs = parseLocalDateKey(getLocalDateKey(new Date())).getTime();
+      const dueMs = parseLocalDateKey(dueDateKey).getTime();
+      return Math.round((dueMs - todayMs) / 86400000);
+    }
+
+    /* ==================== NAVIGATION & RENDER ORCHESTRATION ==================== */
+    function switchTab(tab) {
+      const views = { dashboard: 'view-dashboard', assignments: 'view-assignments', insights: 'view-insights' };
+      const targetView = tab === 'games' ? 'dashboard' : tab;
+      currentTab = tab;
+
+      Object.entries(views).forEach(([key, elId]) => {
+        document.getElementById(elId).classList.toggle('hidden', key !== targetView);
+      });
+
+      // Update Tab Button Styles
+      const baseInactive = 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      const dashBtn = document.getElementById('nav-tab-dashboard');
+      const chemBtn = document.getElementById('nav-tab-assignments');
+      const gameBtn = document.getElementById('nav-tab-games');
+      const insBtn = document.getElementById('nav-tab-insights');
+
+      dashBtn.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${tab === 'dashboard' ? 'bg-indigo-600 text-white shadow-sm' : baseInactive}`;
+      chemBtn.className = `inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${tab === 'assignments' ? 'bg-teal-600 text-white shadow-sm' : baseInactive}`;
+      insBtn.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${tab === 'insights' ? 'bg-indigo-600 text-white shadow-sm' : baseInactive}`;
+      gameBtn.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border ${
+        tab === 'games'
+          ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+          : 'bg-amber-50/90 hover:bg-amber-100/90 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-500/30'
+      }`;
+
+      if (tab === 'assignments') renderAssignmentsView();
+      if (tab === 'insights') renderInsightsView();
+
+      if (tab === 'games') {
+        requestAnimationFrame(() => {
+          const gamesEl = document.getElementById('daily-games-section');
+          const headerH = document.getElementById('app-header')?.offsetHeight || 110;
+          window.scrollTo({ top: Math.max(0, gamesEl.getBoundingClientRect().top + window.scrollY - headerH - 12), behavior: 'smooth' });
+          gamesEl.classList.remove('section-highlight-pulse');
+          void gamesEl.offsetWidth;
+          gamesEl.classList.add('section-highlight-pulse');
+        });
+      }
+    }
+
+    function renderAll() {
+      renderBannerAndHeader();
+      renderHabitsSection();
+      renderSidebar();
+      renderGamesSection();
+      if (currentTab === 'assignments') renderAssignmentsView();
+      if (currentTab === 'insights') renderInsightsView();
+    }
+
+    function renderBannerAndHeader() {
+      const todayKey = getLocalDateKey(new Date());
+      document.getElementById('date-picker').value = selectedDate;
+      const badge = document.getElementById('friendly-date-badge');
+      const jumpBtn = document.getElementById('btn-jump-today');
+
+      const isToday = selectedDate === todayKey;
+      badge.textContent = isToday ? 'Today' : selectedDate === addDaysToKey(todayKey, -1) ? 'Yesterday' : selectedDate === addDaysToKey(todayKey, 1) ? 'Tomorrow' : '';
+      badge.classList.toggle('hidden', !badge.textContent);
+      jumpBtn.classList.toggle('opacity-50', isToday);
+      jumpBtn.classList.toggle('pointer-events-none', isToday);
+
+      document.getElementById('banner-date-title').textContent = formatDisplayDate(selectedDate);
+
+      const habitsDone = appState.trackers.filter((t) => isTrackerCompleted(t, selectedDate)).length;
+      const gamesDone = appState.games.filter((g) => getGameEntry(g.id, selectedDate).played).length;
+      const tasks = appState.logs[selectedDate]?.tasks || [];
+      const tasksDone = tasks.filter((t) => t.done).length;
+      const activeChem = appState.assignments.filter((a) => a.status !== 'Submitted').length;
+
+      const totalGoals = appState.trackers.length + appState.games.length;
+      const doneGoals = habitsDone + gamesDone;
+      const pct = totalGoals === 0 ? 0 : Math.round((doneGoals / totalGoals) * 100);
+
+      document.getElementById('daily-progress-pct').textContent = `${pct}%`;
+      document.getElementById('daily-progress-bar').style.width = `${pct}%`;
+      document.getElementById('daily-progress-ring').style.strokeDashoffset = 163.36 - (pct / 100) * 163.36;
+
+      document.getElementById('pill-habits-summary').textContent = `Habits: ${habitsDone}/${appState.trackers.length}`;
+      document.getElementById('pill-games-summary').textContent = `Games: ${gamesDone}/${appState.games.length} ↓`;
+      document.getElementById('pill-priorities-summary').textContent = `Priorities: ${tasksDone}/${Math.max(3, tasks.length)}`;
+      document.getElementById('pill-chem-summary').textContent = `Chem Assignments: ${activeChem} active`;
+      document.getElementById('nav-games-label').textContent = `Daily Games (${gamesDone}/${appState.games.length}) ↓`;
+      document.getElementById('nav-chem-badge').textContent = activeChem;
+
+      const statusPill = document.getElementById('completion-status-pill');
+      statusPill.textContent = pct === 100 && totalGoals > 0 ? '100% Complete!' : pct > 0 ? 'In Progress' : 'Ready to Start';
+      statusPill.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+        pct === 100 && totalGoals > 0
+          ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+          : pct > 0
+          ? 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+      }`;
+
+      // Populate Presets Dropdown
+      document.getElementById('presets-menu-items').innerHTML = PRESET_PACKS.map(
+        (p) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="text-xs font-bold">${esc(p.title)}</div>
+          <div class="flex items-center gap-1.5 mt-2">
+            <button type="button" data-action="apply-preset" data-pack="${p.id}" data-mode="append" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white hover:bg-indigo-700">+ Append</button>
+            <button type="button" data-action="apply-preset" data-pack="${p.id}" data-mode="replace" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100">Replace Habits</button>
+          </div>
+        </div>`
+      ).join('');
+    }
+
+    /* ==================== RENDER TAB 1: HABITS & PRIORITIES ==================== */
+    function renderHabitsSection() {
+      const cats = ['All', 'Study / Work', 'Health', 'Nutrition', 'Lifestyle', 'Custom'];
+      document.getElementById('category-filters').innerHTML = cats
+        .map((c) => {
+          const active = habitCategoryFilter === c;
+          return `<button type="button" data-action="filter-category" data-category="${c}" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+            active ? 'bg-slate-900 dark:bg-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-800'
+          }">${c}</button>`;
+        })
+        .join('');
+
+      const list = appState.trackers.filter((t) => habitCategoryFilter === 'All' || t.category === habitCategoryFilter);
+      const grid = document.getElementById('trackers-grid');
+      const empty = document.getElementById('trackers-empty-state');
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list
+        .map((t) => {
+          const idx = appState.trackers.findIndex((x) => x.id === t.id);
+          const pal = COLOR_PALETTE[t.color] || COLOR_PALETTE.indigo;
+          const val = getTrackerValue(t.id, selectedDate);
+          const done = isTrackerCompleted(t, selectedDate);
+          const pct = Math.round(getTrackerRatio(t, selectedDate) * 100);
+          const streak = calcStreak((d) => isTrackerCompleted(t, d), selectedDate);
+
+          let bodyHTML = '';
+          if (t.type === 'check') {
+            bodyHTML = `<button type="button" data-action="toggle-habit" data-id="${t.id}" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${
+              done ? pal.btn : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 border border-slate-200/70 dark:border-slate-700'
+            }"><span>${done ? '✓ Completed' : 'Mark Complete'}</span></button>`;
+          } else if (t.type === 'counter') {
+            const step = Number(t.step) || 1;
+            bodyHTML = `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <button type="button" data-action="step-habit" data-id="${t.id}" data-delta="${-step}" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-base hover:bg-slate-200">−</button>
+                  <div class="text-base font-bold">${val} <span class="text-xs font-medium text-slate-400">/ ${t.target} ${esc(t.unit || '')}</span></div>
+                  <button type="button" data-action="step-habit" data-id="${t.id}" data-delta="${step}" class="w-9 h-9 rounded-xl ${pal.btn} font-bold text-base">+</button>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${pal.bar} rounded-full transition-all" style="width:${pct}%"></div></div>
+              </div>`;
+          } else if (t.type === 'numeric') {
+            const step = Number(t.step) || 10;
+            const step2 = Math.round(step * 2 * 100) / 100;
+            bodyHTML = `
+              <div class="space-y-2">
+                <div class="flex items-center gap-1.5">
+                  <div class="relative flex-1">
+                    <input type="number" min="0" step="any" value="${val}" data-action="habit-numeric-input" data-id="${t.id}" class="w-full pl-3 pr-11 py-1.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">${esc(t.unit || '')}</span>
+                  </div>
+                  <button type="button" data-action="step-habit" data-id="${t.id}" data-delta="${step}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${pal.softBtn}">+${step}</button>
+                  <button type="button" data-action="step-habit" data-id="${t.id}" data-delta="${step2}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${pal.softBtn}">+${step2}</button>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400"><span>Target: ${t.target} ${esc(t.unit || '')}</span><span class="font-semibold">${pct}%</span></div>
+                <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${pal.bar} rounded-full transition-all" style="width:${pct}%"></div></div>
+              </div>`;
+          } else if (t.type === 'scale') {
+            const target = Math.min(5, Math.max(1, Number(t.target) || 4));
+            bodyHTML = `
+              <div class="space-y-1.5">
+                <div class="flex gap-1.5">${[1, 2, 3, 4, 5]
+                  .map((n) => `<button type="button" data-action="set-habit-scale" data-id="${t.id}" data-val="${n}" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${val === n ? pal.btn : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${n}</button>`)
+                  .join('')}</div>
+                <div class="flex justify-between text-[11px] text-slate-400"><span>1 = Low · 5 = Peak</span><span>Goal: ≥ ${target}/5</span></div>
+              </div>`;
+          }
+
+          return `
+            <article class="group surface-card rounded-2xl border border-t-4 ${pal.borderTop} p-4 flex flex-col justify-between gap-3 hover:shadow-md transition-all">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${pal.badge}">${esc(t.category)}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${streak > 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">🔥 ${streak}d</span>
+                  </div>
+                  <div class="flex items-center gap-0.5 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <button type="button" data-action="move-habit" data-index="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30" title="Move Up">↑</button>
+                    <button type="button" data-action="move-habit" data-index="${idx}" data-dir="1" ${idx === appState.trackers.length - 1 ? 'disabled' : ''} class="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30" title="Move Down">↓</button>
+                    <button type="button" data-action="open-habit-modal" data-id="${t.id}" class="p-1 text-slate-400 hover:text-indigo-500" title="Edit">✎</button>
+                    <button type="button" data-action="delete-habit" data-id="${t.id}" class="p-1 text-slate-400 hover:text-rose-500" title="Delete">✕</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-2">
+                  <h4 class="text-sm sm:text-base font-bold leading-snug">${esc(t.name)}</h4>
+                  ${done ? `<span class="w-5 h-5 rounded-full ${pal.badge} flex items-center justify-center text-xs font-bold">✓</span>` : ''}
+                </div>
+              </div>
+              ${bodyHTML}
+            </article>`;
+        })
+        .join('');
+    }
+
+    function renderSidebar(editingTaskId = null) {
+      const log = appState.logs[selectedDate] || { tasks: [], notes: '' };
+      const tasks = log.tasks || [];
+      document.getElementById('tasks-counter-badge').textContent = `${tasks.length} / 3`;
+
+      const listEl = document.getElementById('daily-tasks-list');
+      if (tasks.length === 0) {
+        listEl.innerHTML = `<li class="text-xs text-slate-400 py-2 text-center italic">No priorities set for this date.</li>`;
+      } else {
+        listEl.innerHTML = tasks
+          .map((task) => {
+            if (editingTaskId === task.id) {
+              return `<li class="p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-300 dark:border-indigo-500/40">
+                <form id="edit-task-form" data-id="${task.id}" class="flex items-center gap-1.5">
+                  <input type="text" id="edit-task-input" maxlength="100" value="${esc(task.text)}" class="flex-1 min-w-0 px-2.5 py-1 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Save</button>
+                  <button type="button" data-action="cancel-edit-task" class="px-2 py-1 text-xs text-slate-500">✕</button>
+                </form>
+              </li>`;
+            }
+            return `<li class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60">
+              <button type="button" data-action="toggle-task" data-id="${task.id}" class="flex items-center gap-2 text-left flex-1 min-w-0">
+                <span class="w-4 h-4 rounded flex-shrink-0 flex items-center justify-center border text-[10px] ${task.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'}">${task.done ? '✓' : ''}</span>
+                <span class="text-xs sm:text-sm truncate ${task.done ? 'line-through text-slate-400' : 'font-medium'}">${esc(task.text)}</span>
+              </button>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button type="button" data-action="edit-task" data-id="${task.id}" class="p-1 text-xs text-slate-400 hover:text-indigo-500" title="Edit">✎</button>
+                <button type="button" data-action="delete-task" data-id="${task.id}" class="p-1 text-xs text-slate-400 hover:text-rose-500" title="Delete">✕</button>
+              </div>
+            </li>`;
+          })
+          .join('');
+      }
+
+      document.getElementById('add-task-form').classList.toggle('hidden', tasks.length >= 3);
+      document.getElementById('tasks-limit-msg').classList.toggle('hidden', tasks.length < 3);
+
+      const notesEl = document.getElementById('daily-notes-textarea');
+      if (document.activeElement !== notesEl) notesEl.value = log.notes || '';
+      document.getElementById('notes-char-count').textContent = `${(log.notes || '').length} chars`;
+    }
+
+    /* ==================== RENDER BOTTOM SECTION: DAILY WEB GAMES ==================== */
+    function renderGamesSection() {
+      const grid = document.getElementById('games-grid');
+      const empty = document.getElementById('games-empty-state');
+
+      if (appState.games.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = appState.games
+        .map((g) => {
+          const pal = COLOR_PALETTE[g.color] || COLOR_PALETTE.indigo;
+          const entry = getGameEntry(g.id, selectedDate);
+          const streak = calcStreak((d) => getGameEntry(g.id, d).played, selectedDate);
+          const pb = getGamePB(g.id);
+          const safeUrl = sanitizeUrl(g.url);
+          const host = safeUrl.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+          const unit = esc(g.unit || '');
+          const bench = Number(g.benchmark) || 0;
+
+          let footerBar = `<div class="flex justify-between text-[11px] text-slate-400"><span>${entry.score !== null ? `Logged: ${entry.score} ${unit}` : 'Uncapped depth/score'}</span><span>No fixed cap</span></div>`;
+          if (bench > 0) {
+            const pct = Math.min(100, Math.round(((entry.score || 0) / bench) * 100));
+            footerBar = `
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-400"><span>${entry.score !== null ? `${entry.score} / ${bench} ${unit}` : `Benchmark: ${bench} ${unit}`}</span><span class="font-semibold">${pct}%</span></div>
+                <div class="w-full h-1.5 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${pal.bar} rounded-full transition-all" style="width:${pct}%"></div></div>
+              </div>`;
+          }
+
+          return `
+            <article class="group bg-slate-50/70 dark:bg-slate-800/45 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 border-t-4 ${pal.borderTop} p-4 flex flex-col justify-between gap-3 hover:shadow-md transition-all">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl ${pal.iconBg} flex items-center justify-center flex-shrink-0">${GAME_ICONS[g.icon] || GAME_ICONS.globe}</div>
+                    <div class="min-w-0">
+                      <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block text-base font-bold hover:text-indigo-500 truncate">${esc(g.name)}</a>
+                      <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block text-[11px] text-slate-400 hover:underline truncate">${esc(host)}</a>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <button type="button" data-action="open-game-modal" data-id="${g.id}" class="p-1 text-xs text-slate-400 hover:text-indigo-500" title="Edit">✎</button>
+                    <button type="button" data-action="delete-game" data-id="${g.id}" class="p-1 text-xs text-slate-400 hover:text-rose-500" title="Delete">✕</button>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 truncate">${esc(g.subtitle || '')}</p>
+                <div class="flex items-center gap-1.5 flex-wrap mt-2.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${streak > 0 ? 'bg-amber-100/80 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}">🔥 ${streak}d</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${pal.badge}">🏆 PB: ${pb !== null ? `${pb} ${unit}` : '—'}</span>
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                <div class="flex items-center gap-2">
+                  <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold ${pal.btn} shadow-sm">Play ↗</a>
+                  <button type="button" data-action="toggle-game-played" data-id="${g.id}" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    entry.played ? pal.playedBtn : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                  }">${entry.played ? '✓ Played' : 'Mark Played'}</button>
+                </div>
+                <div class="relative">
+                  <input type="number" min="0" step="any" value="${entry.score !== null ? entry.score : ''}" placeholder="Enter score..." data-action="game-score-input" data-id="${g.id}" class="w-full pl-3 pr-14 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none">${unit}</span>
+                </div>
+                ${footerBar}
+              </div>
+            </article>`;
+        })
+        .join('');
+    }
+
+    /* ==================== RENDER TAB 2: CHEMISTRY ASSIGNMENTS ==================== */
+    function renderAssignmentsView() {
+      const all = appState.assignments;
+      const activeList = all.filter((a) => a.status !== 'Submitted');
+      const dueSoonCount = activeList.filter((a) => getDaysUntilDue(a.dueDate) <= 7).length;
+      const inProgressCount = all.filter((a) => a.status === 'In Progress' || a.status === 'Write-Up').length;
+      const submittedCount = all.filter((a) => a.status === 'Submitted').length;
+      const avgWeight = all.length ? Math.round(all.reduce((sum, a) => sum + (Number(a.weight) || 0), 0) / all.length) : 0;
+
+      // 1. KPI Summary Strip
+      const kpis = [
+        { label: 'Active Assignments', val: activeList.length, color: 'text-teal-600 dark:text-teal-400', sub: `${all.length} total logged` },
+        { label: 'Due Soon (≤7d)', val: dueSoonCount, color: dueSoonCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-200', sub: 'Requires lab/write-up focus' },
+        { label: 'In Progress', val: inProgressCount, color: 'text-indigo-600 dark:text-indigo-400', sub: 'Active bench or write-up' },
+        { label: 'Submitted', val: submittedCount, color: 'text-emerald-600 dark:text-emerald-400', sub: 'Completed & turned in' },
+        { label: 'Avg Weighting', val: `${avgWeight}%`, color: 'text-rose-600 dark:text-rose-400', sub: 'Mean module credit weight' },
+      ];
+      document.getElementById('chem-kpi-strip').innerHTML = kpis
+        .map(
+          (k) => `<div class="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${k.label}</p>
+            <p class="text-xl font-extrabold ${k.color} mt-0.5">${k.val}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5 truncate">${k.sub}</p>
+          </div>`
+        )
+        .join('');
+
+      // 2. Branch Filter Pills (Periodic Element Tiles)
+      const branchKeys = ['All', ...Object.keys(CHEM_BRANCHES)];
+      document.getElementById('chem-branch-filters').innerHTML = branchKeys
+        .map((b) => {
+          const active = chemBranchFilter === b;
+          const meta = CHEM_BRANCHES[b];
+          const symBadge = meta ? `<span class="font-mono text-[10px] font-bold px-1 rounded bg-black/10 dark:bg-white/10">[${meta.symbol}]</span>` : '';
+          return `<button type="button" data-action="filter-chem-branch" data-branch="${b}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+            active ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70'
+          }">${symBadge}<span>${b}</span></button>`;
+        })
+        .join('');
+
+      // 3. Status Filter Pills
+      const statuses = ['All', 'Not Started', 'In Progress', 'Write-Up', 'Submitted'];
+      document.getElementById('chem-status-filters').innerHTML = statuses
+        .map((s) => {
+          const active = chemStatusFilter === s;
+          return `<button type="button" data-action="filter-chem-status" data-status="${s}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
+            active ? 'bg-slate-900 dark:bg-teal-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }">${s}</button>`;
+        })
+        .join('');
+
+      // 4. Filter & Sort Assignments
+      const prioRank = { High: 1, Medium: 2, Low: 3 };
+      const filtered = all
+        .filter((a) => (chemBranchFilter === 'All' || a.branch === chemBranchFilter))
+        .filter((a) => (chemStatusFilter === 'All' || a.status === chemStatusFilter))
+        .filter((a) => {
+          if (!chemSearchQuery) return true;
+          const q = chemSearchQuery.toLowerCase();
+          return [a.title, a.branch, a.type, a.notes].some((f) => (f || '').toLowerCase().includes(q));
+        })
+        .sort((a, b) => {
+          if (chemSortBy === 'priority') return (prioRank[a.priority] || 9) - (prioRank[b.priority] || 9);
+          if (chemSortBy === 'branch') return a.branch.localeCompare(b.branch);
+          return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+        });
+
+      const grid = document.getElementById('assignments-grid');
+      const empty = document.getElementById('assignments-empty-state');
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered
+        .map((a) => {
+          const br = CHEM_BRANCHES[a.branch] || CHEM_BRANCHES.Organic;
+          const rxnPct = getAssignmentProgress(a);
+          const daysLeft = getDaysUntilDue(a.dueDate);
+          const isSubmitted = a.status === 'Submitted';
+
+          let dueText = `Due ${a.dueDate}`;
+          let dueCls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+          if (isSubmitted) {
+            dueText = '✓ Submitted';
+            dueCls = 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+          } else if (daysLeft < 0) {
+            dueText = `Overdue ${Math.abs(daysLeft)}d`;
+            dueCls = 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300';
+          } else if (daysLeft === 0) {
+            dueText = 'Due Today';
+            dueCls = 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300';
+          } else if (daysLeft <= 7) {
+            dueText = `Due in ${daysLeft}d`;
+            dueCls = 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300';
+          }
+
+          const prioCls =
+            a.priority === 'High'
+              ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/15'
+              : a.priority === 'Medium'
+              ? 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/15'
+              : 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800';
+
+          const checklistHTML = (a.checklist || [])
+            .map(
+              (item, idx) => `
+              <li>
+                <button type="button" data-action="toggle-chem-step" data-id="${a.id}" data-step-index="${idx}" class="w-full flex items-center gap-2 py-1 text-left text-xs hover:text-teal-600 dark:hover:text-teal-400 transition-colors">
+                  <span class="w-4 h-4 rounded flex-shrink-0 flex items-center justify-center border text-[10px] ${
+                    item.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
+                  }">${item.done ? '✓' : ''}</span>
+                  <span class="${item.done ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}">${esc(item.text)}</span>
+                </button>
+              </li>`
+            )
+            .join('');
+
+          return `
+            <article class="surface-card rounded-2xl border border-t-4 ${br.borderTop} p-5 flex flex-col justify-between gap-4 hover:shadow-md transition-all">
+              <div class="space-y-3">
+                <!-- Header Row: Periodic Element Tile + Title + Edit/Delete -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <!-- Periodic Element Tile -->
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${br.tile} text-white p-1.5 flex flex-col justify-between flex-shrink-0 shadow-sm">
+                      <div class="flex justify-between text-[8px] font-mono leading-none opacity-90"><span>${br.num}</span><span>${a.weight || 0}%</span></div>
+                      <div class="text-center font-mono font-extrabold text-xs leading-none">${br.symbol}</div>
+                      <div class="text-center text-[7px] font-mono opacity-85 truncate">${br.mass}</div>
+                    </div>
+
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${br.badge}">${esc(a.branch)}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(a.type)}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${prioCls}">${esc(a.priority)}</span>
+                      </div>
+                      <h4 class="text-sm sm:text-base font-bold mt-1.5 leading-snug">${esc(a.title)}</h4>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1 flex-shrink-0">
+                    <button type="button" data-action="open-assignment-modal" data-id="${a.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="Edit Assignment">✎</button>
+                    <button type="button" data-action="delete-assignment" data-id="${a.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="Delete Assignment">✕</button>
+                  </div>
+                </div>
+
+                <!-- Due Date & Quick Status Dropdown -->
+                <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${dueCls}">${dueText} · Weight: ${a.weight || 0}%</span>
+                  <select data-action="change-assignment-status" data-id="${a.id}" aria-label="Assignment status" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    ${['Not Started', 'In Progress', 'Write-Up', 'Submitted']
+                      .map((st) => `<option value="${st}" ${a.status === st ? 'selected' : ''}>${st}</option>`)
+                      .join('')}
+                  </select>
+                </div>
+
+                <!-- Reaction Progress Bar -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-teal-700 dark:text-teal-300">⚗️ Reaction Progress</span>
+                    <span class="font-mono font-bold text-slate-600 dark:text-slate-300">${rxnPct}%</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300" style="width:${rxnPct}%"></div>
+                  </div>
+                </div>
+
+                <!-- Interactive Lab / Write-Up Checklist -->
+                ${
+                  checklistHTML
+                    ? `<ul class="space-y-0.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">${checklistHTML}</ul>`
+                    : ''
+                }
+              </div>
+
+              ${
+                a.notes
+                  ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 rounded-xl border border-slate-200/50 dark:border-slate-700/50 leading-relaxed">🧪 ${esc(a.notes)}</p>`
+                  : ''
+              }
+            </article>`;
+        })
+        .join('');
+    }
+
+    /* ==================== RENDER TAB 3: 7-DAY INSIGHTS ==================== */
+    function renderInsightsView() {
+      const days = Array.from({ length: 7 }, (_, i) => addDaysToKey(selectedDate, i - 6));
+      document.getElementById('insights-range-label').textContent = `${formatDisplayDate(days[0])} — ${formatDisplayDate(days[6])}`;
+
+      const headerRow = document.getElementById('matrix-header-row');
+      headerRow.innerHTML =
+        `<th class="py-3 pr-4">Daily Game / Habit</th>` +
+        days
+          .map((d) => {
+            const dt = parseLocalDateKey(d);
+            const active = d === selectedDate;
+            return `<th class="py-2 px-1 text-center"><button type="button" data-action="jump-matrix-date" data-date="${d}" class="px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 ${active ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-500/15' : ''}">
+              <div class="text-[10px] uppercase">${dt.toLocaleDateString('en-US', { weekday: 'short' })}</div>
+              <div class="text-xs font-bold">${dt.getDate()}</div>
+            </button></th>`;
+          })
+          .join('') +
+        `<th class="py-3 pl-4 text-right">7d Rate</th>`;
+
+      const itemsPerDay = appState.games.length + appState.trackers.length;
+      if (itemsPerDay === 0) {
+        document.getElementById('matrix-body').innerHTML = `<tr><td colspan="9" class="py-8 text-center text-sm text-slate-400">No games or habits configured.</td></tr>`;
+        return;
+      }
+
+      let gameHits = 0;
+      let habitHits = 0;
+      let bestStreak = 0;
+      let bestStreakName = '—';
+      let bestHits = -1;
+      let bestItemName = '—';
+      const colHits = new Array(7).fill(0);
+
+      let rows = '';
+      if (appState.games.length > 0) {
+        rows += `<tr class="bg-slate-50/80 dark:bg-slate-800/35"><td colspan="9" class="py-1.5 px-2 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Daily Web Games</td></tr>`;
+        rows += appState.games
+          .map((g) => {
+            const pal = COLOR_PALETTE[g.color] || COLOR_PALETTE.indigo;
+            let rHits = 0;
+            const st = calcStreak((d) => getGameEntry(g.id, d).played, selectedDate);
+            if (st >= bestStreak) { bestStreak = st; bestStreakName = g.name; }
+
+            const cells = days
+              .map((d, idx) => {
+                const e = getGameEntry(g.id, d);
+                if (e.played) { rHits++; gameHits++; colHits[idx]++; }
+                const lbl = e.played ? (e.score !== null ? String(e.score) : '✓') : '·';
+                return `<td class="py-2 px-1 text-center"><button type="button" data-action="jump-matrix-date" data-date="${d}" class="min-w-[2.3rem] px-1.5 h-8 mx-auto rounded-xl text-[11px] font-bold flex items-center justify-center ${
+                  e.played ? pal.cellFull : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400'
+                }">${esc(lbl)}</button></td>`;
+              })
+              .join('');
+
+            if (rHits > bestHits) { bestHits = rHits; bestItemName = g.name; }
+            return `<tr><td class="py-2.5 pr-4 font-semibold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${pal.dot}"></span><span class="truncate max-w-[170px]">${esc(g.name)}</span></td>${cells}<td class="py-2.5 pl-4 text-right font-bold">${Math.round((rHits / 7) * 100)}%</td></tr>`;
+          })
+          .join('');
+      }
+
+      if (appState.trackers.length > 0) {
+        rows += `<tr class="bg-slate-50/80 dark:bg-slate-800/35"><td colspan="9" class="py-1.5 px-2 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Daily Habits &amp; Metrics</td></tr>`;
+        rows += appState.trackers
+          .map((t) => {
+            const pal = COLOR_PALETTE[t.color] || COLOR_PALETTE.indigo;
+            let rHits = 0;
+            const st = calcStreak((d) => isTrackerCompleted(t, d), selectedDate);
+            if (st >= bestStreak) { bestStreak = st; bestStreakName = t.name; }
+
+            const cells = days
+              .map((d, idx) => {
+                const done = isTrackerCompleted(t, d);
+                const ratio = getTrackerRatio(t, d);
+                if (done) { rHits++; habitHits++; colHits[idx]++; }
+                const cls = done ? pal.cellFull : ratio > 0 ? pal.cellPartial : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400';
+                const lbl = done ? '✓' : ratio > 0 ? `${Math.round(ratio * 100)}%` : '·';
+                return `<td class="py-2 px-1 text-center"><button type="button" data-action="jump-matrix-date" data-date="${d}" class="min-w-[2.3rem] px-1.5 h-8 mx-auto rounded-xl text-[11px] font-bold flex items-center justify-center ${cls}">${lbl}</button></td>`;
+              })
+              .join('');
+
+            if (rHits > bestHits) { bestHits = rHits; bestItemName = t.name; }
+            return `<tr><td class="py-2.5 pr-4 font-semibold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${pal.dot}"></span><span class="truncate max-w-[170px]">${esc(t.name)}</span></td>${cells}<td class="py-2.5 pl-4 text-right font-bold">${Math.round((rHits / 7) * 100)}%</td></tr>`;
+          })
+          .join('');
+      }
+
+      document.getElementById('matrix-body').innerHTML = rows;
+      const overallPct = Math.round(((gameHits + habitHits) / (itemsPerDay * 7)) * 100);
+      document.getElementById('matrix-footer-row').innerHTML =
+        `<td class="py-3 pr-4">Daily Combined Rate</td>` +
+        colHits.map((h) => `<td class="py-3 px-1 text-center">${Math.round((h / itemsPerDay) * 100)}%</td>`).join('') +
+        `<td class="py-3 pl-4 text-right text-indigo-600 dark:text-indigo-400">${overallPct}%</td>`;
+
+      document.getElementById('stat-7d-rate').textContent = `${overallPct}%`;
+      document.getElementById('stat-top-streak').textContent = `${bestStreak} day${bestStreak === 1 ? '' : 's'}`;
+      document.getElementById('stat-top-streak-name').textContent = bestStreakName;
+      document.getElementById('stat-7d-games').textContent = `${gameHits} / ${appState.games.length * 7}`;
+      document.getElementById('stat-most-consistent').textContent = bestHits > 0 ? bestItemName : '—';
+      document.getElementById('stat-most-consistent-sub').textContent = bestHits > 0 ? `${bestHits}/7 days (${Math.round((bestHits / 7) * 100)}%)` : 'No completions yet';
+    }
+
+    /* ==================== MODALS & FORM HELPERS ==================== */
+    function renderSwatches(containerId, hiddenInputId, activeColor) {
+      document.getElementById(hiddenInputId).value = activeColor;
+      document.getElementById(containerId).innerHTML = Object.entries(COLOR_PALETTE)
+        .map(
+          ([k, v]) => `<button type="button" data-action="select-swatch" data-container="${containerId}" data-input="${hiddenInputId}" data-color="${k}" class="w-6 h-6 rounded-full ${v.dot} ${
+            k === activeColor ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110' : 'opacity-75 hover:opacity-100'
+          }"></button>`
+        )
+        .join('');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openConfirm(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      document.getElementById('confirm-proceed-btn').onclick = () => {
+        closeModal('modal-confirm');
+        onConfirm();
+      };
+      openModal('modal-confirm');
+    }
+
+    function updateHabitModalFields(type) {
+      document.getElementById('metric-config-fields').classList.toggle('hidden', type === 'check');
+      document.getElementById('field-step-wrap').classList.toggle('hidden', type === 'scale');
+      document.getElementById('field-unit-wrap').classList.toggle('hidden', type === 'scale');
+      document.getElementById('label-habit-target').textContent = type === 'scale' ? 'Target Rating (1-5)' : 'Daily Target';
+    }
+
+    function openHabitModal(id = null) {
+      const t = id ? appState.trackers.find((x) => x.id === id) : null;
+      document.getElementById('modal-habit-title').textContent = t ? 'Edit Habit Tracker' : 'Add Habit Tracker';
+      document.getElementById('habit-id').value = t ? t.id : '';
+      document.getElementById('habit-name').value = t ? t.name : '';
+      document.getElementById('habit-category').value = t ? t.category : 'Study / Work';
+      const type = t ? t.type : 'check';
+      document.querySelector(`input[name="metricType"][value="${type}"]`).checked = true;
+      updateHabitModalFields(type);
+      document.getElementById('habit-target').value = t ? t.target : 8;
+      document.getElementById('habit-step').value = t ? t.step : 1;
+      document.getElementById('habit-unit').value = t ? t.unit || '' : '';
+      renderSwatches('habit-color-swatches', 'habit-color', t ? t.color : 'indigo');
+      openModal('modal-habit');
+    }
+
+    function openGameModal(id = null) {
+      const g = id ? appState.games.find((x) => x.id === id) : null;
+      document.getElementById('modal-game-title').textContent = g ? 'Edit Daily Web Game' : 'Add Daily Web Game';
+      document.getElementById('game-id').value = g ? g.id : '';
+      document.getElementById('game-name').value = g ? g.name : '';
+      document.getElementById('game-url').value = g ? g.url : '';
+      document.getElementById('game-subtitle').value = g ? g.subtitle || '' : '';
+      document.getElementById('game-unit').value = g ? g.unit || '' : 'pts';
+      document.getElementById('game-benchmark').value = g && g.benchmark ? g.benchmark : '';
+      document.getElementById('game-icon').value = g ? g.icon || 'globe' : 'puzzle';
+      renderSwatches('game-color-swatches', 'game-color', g ? g.color : 'indigo');
+      openModal('modal-game');
+    }
+
+    function renderModalChecklist() {
+      document.getElementById('chem-modal-checklist').innerHTML = modalChecklistDraft
+        .map(
+          (item, idx) => `
+          <div class="flex items-center gap-2">
+            <input type="text" data-modal-step-idx="${idx}" value="${esc(item.text)}" placeholder="Checklist step..." class="flex-1 px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <button type="button" data-action="remove-modal-checklist-item" data-index="${idx}" class="p-1.5 text-xs text-slate-400 hover:text-rose-500">✕</button>
+          </div>`
+        )
+        .join('');
+    }
+
+    function openAssignmentModal(id = null) {
+      const a = id ? appState.assignments.find((x) => x.id === id) : null;
+      document.getElementById('modal-assignment-title').textContent = a ? 'Edit Chemistry Assignment' : 'New Chemistry Assignment';
+      document.getElementById('chem-id').value = a ? a.id : '';
+      document.getElementById('chem-title').value = a ? a.title : '';
+      document.getElementById('chem-branch').value = a ? a.branch : 'Organic';
+      document.getElementById('chem-type').value = a ? a.type : 'Lab Report';
+      document.getElementById('chem-due').value = a ? a.dueDate : addDaysToKey(selectedDate, 7);
+      document.getElementById('chem-weight').value = a ? a.weight : 15;
+      document.getElementById('chem-priority').value = a ? a.priority : 'Medium';
+      document.getElementById('chem-status').value = a ? a.status : 'Not Started';
+      document.getElementById('chem-notes').value = a ? a.notes || '' : '';
+      modalChecklistDraft = a && Array.isArray(a.checklist) ? a.checklist.map((c) => ({ ...c })) : [{ text: 'Experimental data & calculations', done: false }, { text: 'Discussion & conclusion write-up', done: false }];
+      renderModalChecklist();
+      openModal('modal-assignment');
+    }
+
+    /* ==================== DELEGATED EVENT LISTENERS ==================== */
+    document.addEventListener('click', (e) => {
+      // Close header dropdown menus if clicked outside
+      if (!e.target.closest('#presets-dropdown-wrap')) document.getElementById('presets-menu').classList.add('hidden');
+      if (!e.target.closest('#data-dropdown-wrap')) document.getElementById('data-menu').classList.add('hidden');
+
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'prev-day') { selectedDate = addDaysToKey(selectedDate, -1); renderAll(); }
+      else if (action === 'next-day') { selectedDate = addDaysToKey(selectedDate, 1); renderAll(); }
+      else if (action === 'jump-today') { selectedDate = getLocalDateKey(new Date()); renderAll(); }
+      else if (action === 'toggle-theme') {
+        appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.classList.toggle('dark', appState.theme === 'dark');
+        document.documentElement.classList.toggle('light', appState.theme !== 'dark');
+        saveState();
+      }
+      else if (action === 'toggle-presets-menu') { document.getElementById('presets-menu').classList.toggle('hidden'); }
+      else if (action === 'toggle-data-menu') { document.getElementById('data-menu').classList.toggle('hidden'); }
+      else if (action === 'apply-preset') {
+        const pack = PRESET_PACKS.find((p) => p.id === btn.dataset.pack);
+        if (!pack) return;
+        const clones = pack.trackers.map((t) => ({ ...t, id: uid('trk') }));
+        appState.trackers = btn.dataset.mode === 'replace' ? clones : [...appState.trackers, ...clones];
+        document.getElementById('presets-menu').classList.add('hidden');
+        saveState(); renderAll();
+        showToast(`Loaded "${pack.title}"`);
+      }
+      else if (action === 'export-json') {
+        downloadFile(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }), `cadence-v3-backup-${selectedDate}.json`);
+        document.getElementById('data-menu').classList.add('hidden');
+        showToast('JSON backup exported');
+      }
+      else if (action === 'export-csv') {
+        const rows = [['Date', 'Category', 'Title', 'Value/Status', 'Target/Weight', 'Completed']];
+        Object.keys(appState.logs).sort().forEach((d) => {
+          appState.games.forEach((g) => {
+            const ge = getGameEntry(g.id, d);
+            rows.push([d, 'Daily Game', `"${g.name}"`, ge.score ?? (ge.played ? 'Played' : 0), g.benchmark || '', ge.played ? 'Yes' : 'No']);
+          });
+          appState.trackers.forEach((t) => {
+            rows.push([d, 'Habit', `"${t.name}"`, getTrackerValue(t.id, d), t.target, isTrackerCompleted(t, d) ? 'Yes' : 'No']);
+          });
+        });
+        appState.assignments.forEach((a) => rows.push([a.dueDate, `Chem (${a.branch})`, `"${a.title}"`, a.status, `${a.weight}%`, a.status === 'Submitted' ? 'Yes' : 'No']));
+        downloadFile(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), `cadence-v3-export-${selectedDate}.csv`);
+        document.getElementById('data-menu').classList.add('hidden');
+        showToast('CSV exported');
+      }
+      else if (action === 'reset-data') {
+        document.getElementById('data-menu').classList.add('hidden');
+        openConfirm('Reset All Data', 'Reset all habits, daily games, chemistry assignments, and logs to starter defaults?', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          loadState(); renderAll();
+          showToast('Reset to starter defaults');
+        });
+      }
+      else if (action === 'switch-tab') switchTab(btn.dataset.tab);
+      else if (action === 'scroll-top') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else if (action === 'filter-category') { habitCategoryFilter = btn.dataset.category; renderHabitsSection(); }
+      else if (action === 'open-habit-modal') openHabitModal(btn.dataset.id || null);
+      else if (action === 'toggle-habit') {
+        const log = ensureDayLog(selectedDate);
+        log.values[btn.dataset.id] = (Number(log.values[btn.dataset.id]) || 0) >= 1 ? 0 : 1;
+        saveState(); renderAll();
+      }
+      else if (action === 'step-habit') {
+        const log = ensureDayLog(selectedDate);
+        const cur = Number(log.values[btn.dataset.id]) || 0;
+        log.values[btn.dataset.id] = Math.max(0, Math.round((cur + Number(btn.dataset.delta)) * 100) / 100);
+        saveState(); renderAll();
+      }
+      else if (action === 'set-habit-scale') {
+        const log = ensureDayLog(selectedDate);
+        log.values[btn.dataset.id] = Number(btn.dataset.val);
+        saveState(); renderAll();
+      }
+      else if (action === 'move-habit') {
+        const i = Number(btn.dataset.index);
+        const ni = i + Number(btn.dataset.dir);
+        if (ni >= 0 && ni < appState.trackers.length) {
+          const [item] = appState.trackers.splice(i, 1);
+          appState.trackers.splice(ni, 0, item);
+          saveState(); renderHabitsSection();
+        }
+      }
+      else if (action === 'delete-habit') {
+        openConfirm('Delete Habit', 'Remove this habit tracker?', () => {
+          appState.trackers = appState.trackers.filter((t) => t.id !== btn.dataset.id);
+          saveState(); renderAll(); showToast('Habit deleted');
+        });
+      }
+      else if (action === 'toggle-task') {
+        const task = ensureDayLog(selectedDate).tasks.find((t) => t.id === btn.dataset.id);
+        if (task) { task.done = !task.done; saveState(); renderBannerAndHeader(); renderSidebar(); }
+      }
+      else if (action === 'edit-task') {
+        renderSidebar(btn.dataset.id);
+        const inp = document.getElementById('edit-task-input');
+        if (inp) { inp.focus(); inp.select(); }
+      }
+      else if (action === 'cancel-edit-task') renderSidebar();
+      else if (action === 'delete-task') {
+        const log = ensureDayLog(selectedDate);
+        log.tasks = log.tasks.filter((t) => t.id !== btn.dataset.id);
+        saveState(); renderBannerAndHeader(); renderSidebar();
+      }
+      else if (action === 'open-game-modal') openGameModal(btn.dataset.id || null);
+      else if (action === 'toggle-game-played') {
+        const log = ensureDayLog(selectedDate);
+        const cur = log.games[btn.dataset.id] || { played: false, score: null };
+        log.games[btn.dataset.id] = { played: !cur.played, score: cur.score ?? null };
+        saveState(); renderAll();
+      }
+      else if (action === 'delete-game') {
+        openConfirm('Remove Daily Game', 'Remove this game from the Daily Web Games hub?', () => {
+          appState.games = appState.games.filter((g) => g.id !== btn.dataset.id);
+          saveState(); renderAll(); showToast('Game removed');
+        });
+      }
+      else if (action === 'restore-default-games') {
+        const defIds = new Set(DEFAULT_DAILY_GAMES.map((d) => d.id));
+        const custom = appState.games.filter((g) => !defIds.has(g.id));
+        appState.games = [...DEFAULT_DAILY_GAMES.map((g) => ({ ...g })), ...custom];
+        saveState(); renderAll(); showToast('Default 4 games restored');
+      }
+      else if (action === 'filter-chem-branch') { chemBranchFilter = btn.dataset.branch; renderAssignmentsView(); }
+      else if (action === 'filter-chem-status') { chemStatusFilter = btn.dataset.status; renderAssignmentsView(); }
+      else if (action === 'open-assignment-modal') openAssignmentModal(btn.dataset.id || null);
+      else if (action === 'toggle-chem-step') {
+        const a = appState.assignments.find((x) => x.id === btn.dataset.id);
+        const step = a?.checklist?.[Number(btn.dataset.stepIndex)];
+        if (step) {
+          step.done = !step.done;
+          saveState(); renderAssignmentsView();
+        }
+      }
+      else if (action === 'delete-assignment') {
+        openConfirm('Delete Assignment', 'Remove this chemistry assignment?', () => {
+          appState.assignments = appState.assignments.filter((a) => a.id !== btn.dataset.id);
+          saveState(); renderAll(); showToast('Assignment deleted');
+        });
+      }
+      else if (action === 'add-modal-checklist-item') {
+        syncDraftChecklistFromDOM();
+        modalChecklistDraft.push({ text: '', done: false });
+        renderModalChecklist();
+      }
+      else if (action === 'remove-modal-checklist-item') {
+        syncDraftChecklistFromDOM();
+        modalChecklistDraft.splice(Number(btn.dataset.index), 1);
+        renderModalChecklist();
+      }
+      else if (action === 'jump-matrix-date') {
+        selectedDate = btn.dataset.date;
+        switchTab('dashboard');
+        renderAll();
+      }
+      else if (action === 'select-swatch') renderSwatches(btn.dataset.container, btn.dataset.input, btn.dataset.color);
+      else if (action === 'close-modal') closeModal(btn.dataset.modal);
+    });
+
+    document.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.id === 'date-picker' && el.value) { selectedDate = el.value; renderAll(); }
+      else if (el.name === 'metricType') updateHabitModalFields(el.value);
+      else if (el.dataset.action === 'habit-numeric-input') {
+        const log = ensureDayLog(selectedDate);
+        log.values[el.dataset.id] = Math.max(0, Number(el.value) || 0);
+        saveState(); renderAll();
+      }
+      else if (el.dataset.action === 'game-score-input') {
+        const log = ensureDayLog(selectedDate);
+        const cur = log.games[el.dataset.id] || { played: false, score: null };
+        const raw = el.value.trim();
+        if (raw === '') cur.score = null;
+        else {
+          const num = Math.max(0, Number(raw));
+          if (Number.isFinite(num)) { cur.score = num; if (num > 0) cur.played = true; }
+        }
+        log.games[el.dataset.id] = cur;
+        saveState(); renderAll();
+      }
+      else if (el.dataset.action === 'change-assignment-status') {
+        const a = appState.assignments.find((x) => x.id === el.dataset.id);
+        if (a) { a.status = el.value; saveState(); renderAll(); }
+      }
+      else if (el.id === 'chem-sort-select') { chemSortBy = el.value; renderAssignmentsView(); }
+      else if (el.id === 'import-json-input' && el.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const p = JSON.parse(ev.target.result);
+            if (!p || !Array.isArray(p.trackers)) throw new Error();
+            appState = {
+              version: 3,
+              theme: p.theme === 'dark' ? 'dark' : 'light',
+              games: Array.isArray(p.games) ? p.games : DEFAULT_DAILY_GAMES.map((g) => ({ ...g })),
+              trackers: p.trackers,
+              assignments: Array.isArray(p.assignments) ? p.assignments : createStarterAssignments(),
+              logs: p.logs || {},
+            };
+            document.documentElement.classList.toggle('dark', appState.theme === 'dark');
+            document.documentElement.classList.toggle('light', appState.theme !== 'dark');
+            saveState(); renderAll(); showToast('Backup restored');
+          } catch (_) { showToast('Invalid JSON backup', 'error'); }
+          el.value = '';
+        };
+        reader.readAsText(el.files[0]);
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.id === 'daily-notes-textarea') {
+        const log = ensureDayLog(selectedDate);
+        log.notes = el.value;
+        document.getElementById('notes-char-count').textContent = `${el.value.length} chars`;
+        saveState();
+        const st = document.getElementById('notes-save-status');
+        st.classList.remove('opacity-0');
+        clearTimeout(notesSaveTimer);
+        notesSaveTimer = setTimeout(() => st.classList.add('opacity-0'), 1400);
+      } else if (el.id === 'chem-search-input') {
+        chemSearchQuery = el.value.trim();
+        renderAssignmentsView();
+      }
+    });
+
+    document.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+
+      if (form.id === 'add-task-form') {
+        const inp = document.getElementById('new-task-input');
+        const text = inp.value.trim();
+        const log = ensureDayLog(selectedDate);
+        if (text && log.tasks.length < 3) {
+          log.tasks.push({ id: uid('tsk'), text, done: false });
+          inp.value = '';
+          saveState(); renderBannerAndHeader(); renderSidebar();
+        }
+      } else if (form.id === 'edit-task-form') {
+        const text = document.getElementById('edit-task-input')?.value.trim();
+        const task = ensureDayLog(selectedDate).tasks.find((t) => t.id === form.dataset.id);
+        if (text && task) { task.text = text; saveState(); }
+        renderSidebar();
+      } else if (form.id === 'habit-form') {
+        const id = document.getElementById('habit-id').value;
+        const type = document.querySelector('input[name="metricType"]:checked').value;
+        let target = Math.max(1, Number(document.getElementById('habit-target').value) || 1);
+        if (type === 'check') target = 1;
+        if (type === 'scale') target = Math.min(5, Math.max(1, Math.round(target)));
+        const data = {
+          name: document.getElementById('habit-name').value.trim(),
+          category: document.getElementById('habit-category').value,
+          color: document.getElementById('habit-color').value,
+          type,
+          target,
+          step: Math.max(0.1, Number(document.getElementById('habit-step').value) || 1),
+          unit: document.getElementById('habit-unit').value.trim(),
+        };
+        if (id) {
+          const idx = appState.trackers.findIndex((t) => t.id === id);
+          if (idx !== -1) appState.trackers[idx] = { ...appState.trackers[idx], ...data };
+        } else {
+          appState.trackers.push({ id: uid('trk'), ...data });
+        }
+        saveState(); closeModal('modal-habit'); renderAll(); showToast('Habit saved');
+      } else if (form.id === 'game-form') {
+        const id = document.getElementById('game-id').value;
+        const rawBench = document.getElementById('game-benchmark').value.trim();
+        const data = {
+          name: document.getElementById('game-name').value.trim(),
+          url: sanitizeUrl(document.getElementById('game-url').value),
+          subtitle: document.getElementById('game-subtitle').value.trim(),
+          unit: document.getElementById('game-unit').value.trim(),
+          benchmark: rawBench !== '' && Number(rawBench) > 0 ? Number(rawBench) : null,
+          icon: document.getElementById('game-icon').value,
+          color: document.getElementById('game-color').value,
+        };
+        if (id) {
+          const idx = appState.games.findIndex((g) => g.id === id);
+          if (idx !== -1) appState.games[idx] = { ...appState.games[idx], ...data };
+        } else {
+          appState.games.push({ id: uid('game'), ...data });
+        }
+        saveState(); closeModal('modal-game'); renderAll(); showToast('Daily game saved');
+      } else if (form.id === 'assignment-form') {
+        syncDraftChecklistFromDOM();
+        const id = document.getElementById('chem-id').value;
+        const data = {
+          title: document.getElementById('chem-title').value.trim(),
+          branch: document.getElementById('chem-branch').value,
+          type: document.getElementById('chem-type').value,
+          dueDate: document.getElementById('chem-due').value,
+          weight: Math.min(100, Math.max(0, Number(document.getElementById('chem-weight').value) || 0)),
+          priority: document.getElementById('chem-priority').value,
+          status: document.getElementById('chem-status').value,
+          checklist: modalChecklistDraft.filter((c) => c.text.trim() !== ''),
+          notes: document.getElementById('chem-notes').value.trim(),
+        };
+        if (id) {
+          const idx = appState.assignments.findIndex((a) => a.id === id);
+          if (idx !== -1) appState.assignments[idx] = { ...appState.assignments[idx], ...data };
+        } else {
+          appState.assignments.unshift({ id: uid('chem'), ...data });
+        }
+        saveState(); closeModal('modal-assignment'); renderAll(); showToast('Chemistry assignment saved');
+      }
+    });
+
+    function syncDraftChecklistFromDOM() {
+      document.querySelectorAll('[data-modal-step-idx]').forEach((inp) => {
+        const idx = Number(inp.dataset.modalStepIdx);
+        if (modalChecklistDraft[idx]) modalChecklistDraft[idx].text = inp.value;
+      });
+    }
+
+    function downloadFile(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg, variant = 'success') {
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-all duration-300 ${
+        variant === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700'
+      }`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function sanitizeUrl(raw) {
+      const s = String(raw || '').trim();
+      return /^https?:\/\//i.test(s) ? s : 'https://' + s.replace(/^\/+/, '');
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
